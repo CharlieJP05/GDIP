@@ -81,6 +81,33 @@ class Ik:
         self.servo_home = (60, 60, 60, 60)
         self.directions = (1, 1, 1, 1)
 
+    def forward(self, s0, s1, s2, s3):
+        """Return (x_mm, y_mm, z_mm, pitch_deg) for base, shoulder, elbow, wrist.
+
+        Use the four servo command angles from Ik.solve(), before Servo adds
+        its hardware offsets. The result uses the same coordinates as Ik.solve().
+        """
+        base, shoulder, elbow, wrist = (
+            radians(joint_home + (servo - servo_home) / direction)
+            for servo, joint_home, servo_home, direction in zip(
+                (s0, s1, s2, s3), self.home_angles, self.servo_home, self.directions
+            )
+        )
+        forearm = shoulder + elbow
+        pitch = forearm + wrist
+        radius = (
+            dh["L1"] * cos(shoulder)
+            + dh["L2"] * cos(forearm)
+            + dh["L3"] * cos(pitch)
+        )
+        height = (
+            dh["base_height"]
+            + dh["L1"] * sin(shoulder)
+            + dh["L2"] * sin(forearm)
+            + dh["L3"] * sin(pitch)
+        )
+        return radius * cos(base), radius * sin(base), height, degrees(pitch)
+
     def solve(self, x, y, z, p):
         # Link dimensions
         L1 = dh["L1"]
