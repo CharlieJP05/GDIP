@@ -36,9 +36,9 @@ PROMPT = """
             Output: {"Mode": "DO", "Reason": null, "Action": [{"do": "pick", "at": "rack1slot1"}, {"do": "place", "at": "centrifugeslot1"}, {"do": "wait", "seconds": 30}, {"do": "pick", "at": "centrifugeslot1"}, {"do": "place", "at": "rack1slot1"}, {"do": "home"}]}
 
             Example 2
-            Request: "test tube 3 in rack two goes to rack 3 slot 1 then rack 2 slot 1 to rack 3 slot 2"
-            Output: {"Mode": "DO", "Reason": null, "Action": [{"do": "pick", "at": "rack2slot3"}, {"do": "place", "at": "rack3slot1"}, {"do": "pick", "at": "rack2slot1"}, {"do": "place", "at": "rack3slot2"}, {"do": "home"}]}
-
+            Request: "test tube 3 in rack one goes to rack 2 slot 1 then rack 1 slot 1 to rack 2 slot 2"
+            Output: {"Mode": "DO", "Reason": null, "Action": [{"do": "pick", "at": "rack1slot3"}, {"do": "place", "at": "rack2slot1"}, {"do": "pick", "at": "rack1slot1"}, {"do": "place", "at": "rack2slot2"}, {"do": "home"}]}
+            
             Example 3
             Request: "move the tube to rack 2"
             Output: {"Mode": "Error", "Reason": "Which tube and which slot in rack 2?", "Action": []}

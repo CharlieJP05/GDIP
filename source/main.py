@@ -8,7 +8,7 @@ import sys
 import time
 #
 from LLM import prompt, groq
-from Robot import workstation, control
+from Robot import workstation, control, motion
 from Network import wifi, network
 
 control.init(SIM)
@@ -17,29 +17,46 @@ wifi.init(SIM)
 
 rob = control.Robot()
 rob.home()
-time.sleep(1)
-rob.go_to(10,10,10,0)
-print("1")
-time.sleep(3)
-rob.go_to(110,90,100,0)
-print("2")
 
-sys.exit() ## remove
+#time.sleep(1)
+#rob.go_to(10,10,10,0)
+#print("1")
+#time.sleep(3)
+#rob.go_to(110,90,100,0)
+#print("2")
+
+#sys.exit() ## remove
 ip = wifi.connect()
-connection = network.open_socket(ip)
-network.serve(connection)
+
+#connection = network.open_socket(ip)
+#network.serve(connection)
 
 
 request = input("\nLab task: ")
 plan = json.loads(groq.call(prompt.formatter(request)))
 
 if plan["Mode"] == "DO":
-    for action in plan["Action"]:
-            if action["do"] == "pick" or action["do"] == "place":
-                x, y, z = workstation.get_position(action["at"])
-                print(x,y,z) 
+    try:
+        for action in plan["Action"]:
+                if action["do"] == "pick" or action["do"] == "place":
+                    point = workstation.get_position(action["at"])
+                    if point is None:
+                        print("Unknown place:", action["at"])
+                        break
+                    x, y, z = point
+                    if action["do"] == "pick":
+                        motion.pick(rob, x, y, z)
+                    else:
+                        motion.place(rob, x, y, z)
+                elif action["do"] == "wait":
+                    time.sleep(action["seconds"])
+                elif action["do"] == "home":
+                    motion.go_home(rob)
+    except ValueError as error:
+        print("Stopped: ", error)
+    motion.go_home(rob)
 elif plan["Mode"] == "Error":
-    print(f"Error: {plan["Reason"]}")
+    print(f"Error: {plan['Reason']}")
 else:
     print(f"Unknown Error: {plan}")
 

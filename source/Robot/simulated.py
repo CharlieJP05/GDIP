@@ -41,12 +41,12 @@ class WLAN:
         pass
     def active(self,status):
         pass
-    def config(self,value):
+    def config(self, pm=None):
         pass
-    def connect(self,ssid):
+    def connect(self, ssid):
         pass
-    def isconnected():
+    def isconnected(self):
         return True
-    def ifconfig():
+    def ifconfig(self):
         return ["SIM // Fake IP Addr"]
     
