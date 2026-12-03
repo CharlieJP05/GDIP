@@ -143,12 +143,13 @@ class Ik:
         min_reach = abs(L1 - L2)
         max_reach = L1 + L2
 
-        # Diagnostic information
-        print("IK // IK target (mm):", x, y, z)
-        print("IK // Pitch (degrees):", degrees(p))
-        print("IK // Wrist centre (mm):", rw, zw)
-        print("IK // Wrist distance (mm):", distance)
-        print("IK // Allowed distance (mm):", min_reach, max_reach)
+        if 0:
+            # Diagnostic information
+            print("IK // IK target (mm):", x, y, z)
+            print("IK // Pitch (degrees):", degrees(p))
+            print("IK // Wrist centre (mm):", rw, zw)
+            print("IK // Wrist distance (mm):", distance)
+            print("IK // Allowed distance (mm):", min_reach, max_reach)
 
         # Check whether the target is reachable
         tolerance = 0.000001
@@ -212,9 +213,9 @@ class Ik:
 
             servo_angles.append(angle)
 
-
-        # Diagnostic information
-        print("Mathematical angles:", joint_angles)
-        print("Servo angles:", servo_angles)
+        if 0:
+            # Diagnostic information
+            print("Mathematical angles:", joint_angles)
+            print("Servo angles:", servo_angles)
 
         return tuple(servo_angles)
