@@ -10,6 +10,7 @@ def init(SIM=False):
     if SIM:
         import Robot.simulated as pca9685
         i2c = None
+        pca9685.init() # init the visualiser
     else:
         import machine
         import micropython_pca9685 as pca9685
