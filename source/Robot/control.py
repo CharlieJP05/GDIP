@@ -4,13 +4,32 @@ from math import sqrt, sin, cos, atan2, acos, radians, degrees
 
 pca = None
 pca9685 = None
-dh = None
+_sim = False
+dh = {
+    "L1": 140,
+    "L2": 190,
+    "L3": 119,
+    "base_height": 70
+}
 def init(SIM=False):
-    global pca, pca9685, dh
+    global pca, pca9685, dh, _sim
+    _sim = SIM
+    dh = {
+        "L1": 140,
+        "L2": 190,
+        "L3": 119,
+        "base_height": 70
+    }
     if SIM:
         import Robot.simulated as pca9685
         i2c = None
-        pca9685.init() # init the visualiser
+        ik_cfg = Ik()
+        pca9685.init(
+            dh_config=dh,
+            home_angles=ik_cfg.home_angles,
+            servo_home=ik_cfg.servo_home,
+            directions=ik_cfg.directions,
+        ) # init the visualiser
     else:
         import machine
         import micropython_pca9685 as pca9685
@@ -18,12 +37,6 @@ def init(SIM=False):
 
     pca = pca9685.PCA9685(i2c)
     pca.frequency = 50
-    dh = {
-        "L1":140,
-        "L2":190,
-        "L3":119,
-        "base_height":70
-    }
 
 class Servo:
     def __init__(self,minimum,home,maximum,offset,servo_id) -> None:
@@ -35,10 +48,12 @@ class Servo:
         self._home = home
         self._offset = offset
     def set_angle(self,angle):
-        self._angle = angle
-        if angle > self._max or angle < self._min:
+        offset = 0 if _sim else self._offset
+        command = angle + offset
+        if angle > self._max or angle < self._min or command > self._max or command < self._min:
             return 0
-        self.servo.angle = angle + self._offset
+        self._angle = angle
+        self.servo.angle = command
         return 1
     def get_angle(self):
         return self._angle
@@ -166,15 +181,6 @@ class Ik:
 
         # Cosine rule
         D = (rw**2 + zw**2 - L1**2 - L2**2) / (2*L1*L2)
-
-        D = max(-1.0, min(1.0, D))
-
-        distance = sqrt(rw**2 + zw**2)
-
-        # Geometric reach limits
-        min_reach = abs(L1 - L2)
-        max_reach = L1 + L2
-
         D = max(-1.0, min(1.0, D))
         q2 = -acos(D)#acorrding to our understanding of home position the servo is negative, changeable 
 
@@ -197,13 +203,11 @@ class Ik:
 
         # Convert mathematical angles to servo angles
         servo_angles = []
+        servo_limits = (110, 110, 115, 110)
 
         for i in range(4):
-            angle = self.servo_home[i] + self.directions[i] * (
-                joint_angles[i] - self.home_angles[i]
-            )
-
-            servo_limits = (110, 110, 115, 110)
+            delta = (joint_angles[i] - self.home_angles[i] + 180.0) % 360.0 - 180.0
+            angle = self.servo_home[i] + self.directions[i] * delta
 
             if not 0 <= angle <= servo_limits[i]:
                 raise ValueError(

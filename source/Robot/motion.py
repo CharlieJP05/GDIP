@@ -36,6 +36,8 @@ def go_home(rob):
 
 def in_front(x, y):
     distance = sqrt(x * x + y * y)
+    if distance == 0:
+        return x, y
     return x - GAP * x / distance, y - GAP * y / distance
 
 

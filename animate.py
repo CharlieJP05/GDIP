@@ -12,9 +12,13 @@ def animate():
     from tkinter import ttk
 
     sys.dont_write_bytecode = True
+    from pathlib import Path
+
+    source_dir = str(Path(__file__).resolve().parent / "source")
+    if source_dir not in sys.path:
+        sys.path.insert(0, source_dir)
     from Robot import control
 
-    control.init(SIM=True)
     ik = control.Ik()
 
     targets = (
