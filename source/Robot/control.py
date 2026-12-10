@@ -76,10 +76,16 @@ class Robot:
         self.set_roll(60)
         self.set_grip(60)
     def set_angles(self,s0,s1,s2,s3):
-        self.base.set_angle(s0)
-        self.shoulder.set_angle(s1)
-        self.elbow.set_angle(s2)
-        self.pitch.set_angle(s3)
+        if _sim:
+            pca9685.begin_batch()
+        try:
+            self.base.set_angle(s0)
+            self.shoulder.set_angle(s1)
+            self.elbow.set_angle(s2)
+            self.pitch.set_angle(s3)
+        finally:
+            if _sim:
+                pca9685.end_batch()
     def go_to(self,x,y,z,p):
         s0,s1,s2,s3 = self.ik.solve(x,y,z,p)
         self.set_angles(s0,s1,s2,s3)

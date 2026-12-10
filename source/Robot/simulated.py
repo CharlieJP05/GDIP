@@ -15,6 +15,8 @@ def init(
     _render_arm()
 animation = None
 
+VERBOSE = False
+
 class Servo:
     def __init__(self,channel,actuation_range=120):
         self.channel = channel
@@ -29,7 +31,8 @@ class Servo:
         self._callback()
 
     def _callback(self):
-        print(f"SIM // SERVO {self.channel} ANGLE: {self._angle}")
+        if VERBOSE:
+            print(f"SIM // SERVO {self.channel} ANGLE: {self._angle}")
         update_angle(self.channel-1, self._angle)
 
 
@@ -90,9 +93,25 @@ _home_angles = (0, 90, -90, 0)
 _servo_home = (60, 60, 60, 60)
 _directions = (1, 1, 1, 1)
 _angles = np.array([60.0, 60.0, 60.0, 60.0, 60.0, 60.0], dtype=float)
+_batch_depth = 0
+_dirty = False
 fig = None
 ax = None
 arm = None
+
+
+def begin_batch():
+    global _batch_depth
+    _batch_depth += 1
+
+
+def end_batch():
+    global _batch_depth, _dirty
+    if _batch_depth > 0:
+        _batch_depth -= 1
+    if _batch_depth == 0 and _dirty:
+        _dirty = False
+        _render_arm()
 
 
 def viewer_init():
@@ -162,18 +181,20 @@ def _render_arm():
         return
     points = compute_points()
 
-    arm.set_data(points[:, 0], points[:, 1])
-    arm.set_3d_properties(points[:, 2])
+    arm.set_data_3d(points[:, 0], points[:, 1], points[:, 2])
 
-    fig.canvas.draw_idle()
+    fig.canvas.draw()
     fig.canvas.flush_events()
-    plt.pause(0.001)
 
 
 def update_angle(joint, angle):
-    global _angles
+    global _angles, _dirty
 
     if 0 <= joint < len(_angles):
+        changed = _angles[joint] != angle
         _angles[joint] = angle
-
-    _render_arm()
+        if joint < 4 and changed:
+            if _batch_depth > 0:
+                _dirty = True
+            else:
+                _render_arm()
