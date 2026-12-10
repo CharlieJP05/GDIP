@@ -1,5 +1,6 @@
 from time import sleep
 from secrets import ssid, password
+
 pico_led = None
 network = None
 def init(SIM=False):
@@ -17,7 +18,7 @@ def connect():
     wlan = network.WLAN(network.STA_IF)
     wlan.active(True)
     wlan.config(pm=0xa11140)    #disable pico wifi power save mode
-    print(wlan.connect(ssid))#, password))
+    print(wlan.connect(ssid, password))
     while not wlan.isconnected():
         print('Waiting for connection...')
         pico_led.on()

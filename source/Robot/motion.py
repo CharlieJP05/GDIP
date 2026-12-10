@@ -7,8 +7,8 @@ GRIP_CLOSED = 90
 PITCH = 0      
 GAP = 50        
 LIFT = 50       
-STEPS = 5      
-DELAY = 0    
+STEPS = 1
+DELAY = 0
 
 
 def move_angles(rob, end):

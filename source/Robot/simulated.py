@@ -49,7 +49,7 @@ class WLAN:
         pass
     def config(self, pm=None):
         pass
-    def connect(self, ssid):
+    def connect(self, ssid, password=None):
         pass
     def isconnected(self):
         return True

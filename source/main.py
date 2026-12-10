@@ -17,6 +17,7 @@ wifi.init(SIM)
 
 rob = control.Robot()
 rob.home()
+time.sleep(1)
 
 #time.sleep(1)
 #rob.go_to(10,10,10,0)
@@ -31,34 +32,35 @@ ip = wifi.connect()
 #connection = network.open_socket(ip)
 #network.serve(connection)
 
+while True:
+    request = input("\nLab task: ")
+    plan = json.loads(groq.call(prompt.formatter(request)))
+    print(plan)
 
-request = input("\nLab task: ")
-plan = json.loads(groq.call(prompt.formatter(request)))
-
-if plan["Mode"] == "DO":
-    try:
-        for action in plan["Action"]:
-                if action["do"] == "pick" or action["do"] == "place":
-                    point = workstation.get_position(action["at"])
-                    if point is None:
-                        print("Unknown place:", action["at"])
-                        break
-                    x, y, z = point
-                    if action["do"] == "pick":
-                        motion.pick(rob, x, y, z)
-                    else:
-                        motion.place(rob, x, y, z)
-                elif action["do"] == "wait":
-                    time.sleep(action["seconds"])
-                elif action["do"] == "home":
-                    motion.go_home(rob)
-    except ValueError as error:
-        print("Stopped: ", error)
-    motion.go_home(rob)
-elif plan["Mode"] == "Error":
-    print(f"Error: {plan['Reason']}")
-else:
-    print(f"Unknown Error: {plan}")
+    if plan["Mode"] == "DO":
+        try:
+            for action in plan["Action"]:
+                    if action["do"] == "pick" or action["do"] == "place":
+                        point = workstation.get_position(action["at"])
+                        if point is None:
+                            print("Unknown place:", action["at"])
+                            break
+                        x, y, z = point
+                        if action["do"] == "pick":
+                            motion.pick(rob, x, y, z)
+                        else:
+                            motion.place(rob, x, y, z)
+                    elif action["do"] == "wait":
+                        time.sleep(action["seconds"])
+                    elif action["do"] == "home":
+                        motion.go_home(rob)
+        except ValueError as error:
+            print("Stopped: ", error)
+        motion.go_home(rob)
+    elif plan["Mode"] == "Error":
+        print("Error:", plan["Reason"])
+    else:
+        print(f"Unknown Error: {plan}")
 
 # Shutdown Code
 
