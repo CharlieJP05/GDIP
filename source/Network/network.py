@@ -47,3 +47,38 @@ def serve(connection):
         html = webpage()
         client.send(html)
         client.close()
+
+
+CODES = {
+    "%2C": ",",
+    "%3F": "?",
+    "%21": "!",
+    "%27": "'",
+    "%22": '"',
+    "%26": "&",
+    "%3D": "=",
+    "%2F": "/",
+    "%3A": ":",
+    "%3B": ";",
+    "%28": "(",
+    "%29": ")",
+    "%0D": "",       
+    "%0A": " ",      
+    "%25": "%",      
+}
+
+
+def url_decode(url):
+    # Decode "/action_page.php?prompt=move+tube"
+    params = {}
+    if '?' in url:
+        query_string = url.split('?', 1)[1]
+        for pair in query_string.split('&'):
+            if '=' not in pair:
+                continue                          
+            key, value = pair.split('=', 1)
+            value = value.replace('+', ' ')       
+            for code in CODES:
+                value = value.replace(code, CODES[code])
+            params[key] = value.strip()
+    return params                                          
