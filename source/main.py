@@ -40,10 +40,25 @@ while True:
     plan = {'Reason': None, 'Mode': 'DO', 'Action': [{'do': 'pick', 'at': 'rack1slot1'}, {'do': 'place', 'at': 'rack2slot2'}, {'do': 'home'}]}
     plan = {'Reason': None, 'Mode': 'DO', 'Action': [{'do': 'pick', 'at': 'rack1slot2'}, {'do': 'place', 'at': 'rack1slot1'}, {'do': 'home'}]}
     print(plan)
+    if plan["Mode"] == "CREATE":
+        workstation.save_action(plan["Name"], plan["Action"])
+        print("Action saved:", plan["Name"])
+        continue
 
-    if plan["Mode"] == "DO":
+    elif plan["Mode"] == "DO":
         try:
+            actions = []
+
             for action in plan["Action"]:
+                if action["do"] == "run":
+                    saved = workstation.get_action(action["name"])
+                    if saved is None:
+                        raise ValueError("Unknown action")
+                    actions += saved
+                else:
+                    actions.append(action)
+
+            for action in actions:
                     if action["do"] == "pick" or action["do"] == "place":
                         point = workstation.get_position(action["at"])
                         if point is None:

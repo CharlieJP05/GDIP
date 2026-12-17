@@ -14,10 +14,14 @@ PROMPT = """
                {"do": "place", "at": "<place>"}
                {"do": "wait", "seconds": <number>}
                {"do": "home"}
+               {"do": "run", "name":"<saved action>"}
             3. Only use the places listed in the Places list
             4. The gripper can only pick up one test tube at a time. Every pick must be followed by a place action.
             5. End every plan with a home action.
             6. If the request is not valid return "Error" with a short reason, reasons for request not valid include: place not in list, sentence not comprehensible, breaks the rules above, or not a possible action.
+            7. If the person asks to SAVE or NAME a set of steps, return Mode "CREATE" with "Name" set to the name and "Action" set to the steps. Do not run it.
+            8. Only use "run" with names from the Saved actions list.
+
             
             ### Context
             Requests from a person in the lab will be sent to you as a sentence. 
@@ -26,6 +30,9 @@ PROMPT = """
 
             ### Places
             PLACES_PLACEHOLDER
+            ### Saved actions
+            ACTIONS_PLACEHOLDER
+            
 
             ### Request
             REQUEST_PLACEHOLDER
@@ -42,9 +49,16 @@ PROMPT = """
             Example 3
             Request: "move the tube to rack 2"
             Output: {"Mode": "Error", "Reason": "Which tube and which slot in rack 2?", "Action": []}
+            Example 4
+            Request: "save this as bloodmixer, move rack 1 slot 1 to the centrifuge, wait 30 seconds, and put it back"
+            Output: {"Mode": "CREATE", "Name": "bloodmixer", "Reason": null, "Action": [{"do": "pick", "at": "rack1slot1"}, {"do": "place", "at": "centrifugeslot1"}, {"do": "wait", "seconds": 30}, {"do": "pick", "at": "centrifugeslot1"}, {"do": "place", "at": "rack1slot1"}, {"do": "home"}]}
+            Example 5
+            Request: "Can u do bloodmixer"
+            Output: {"Mode": "DO", "Reason": null, "Action": [{"do": "run", "name": "bloodmixer"}]}
 
         """ 
 
 def formatter(request):
     places = ", ".join(workstation.get_names())
-    return PROMPT.replace("PLACES_PLACEHOLDER", places).replace("REQUEST_PLACEHOLDER", request)
+    actions = ", ".join(workstation.get_action_names())
+    return PROMPT.replace("PLACES_PLACEHOLDER", places).replace("ACTIONS_PLACEHOLDER", actions).replace("REQUEST_PLACEHOLDER", request)
