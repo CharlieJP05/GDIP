@@ -26,6 +26,9 @@ PROMPT = """
 
             ### Places
             PLACES_PLACEHOLDER
+            ### Saved actions
+            ACTIONS_PLACEHOLDER
+            
 
             ### Request
             REQUEST_PLACEHOLDER
@@ -47,4 +50,5 @@ PROMPT = """
 
 def formatter(request):
     places = ", ".join(workstation.get_names())
-    return PROMPT.replace("PLACES_PLACEHOLDER", places).replace("REQUEST_PLACEHOLDER", request)
+    actions = ", ".join(workstation.get_action_names())
+    return PROMPT.replace("PLACES_PLACEHOLDER", places).replace("ACTIONS_PLACEHOLDER", actions).replace("REQUEST_PLACEHOLDER", request)
