@@ -21,3 +21,19 @@ def get_position(ai_name):
                 return point
             slot += 1
     return None
+
+ACTIONS = {}
+
+def save_action(name, action_set):
+    ACTIONS[name] = action_set
+
+def get_action(name):
+    if name in ACTIONS:
+        return ACTIONS[name]
+    return None
+
+def get_action_names():
+    names = []
+    for name in ACTIONS:
+        names.append(name)
+    return names
