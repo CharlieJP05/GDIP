@@ -36,14 +36,16 @@ def serve(connection):
         request = client.recv(1024)
         print("Got Request:")
         request = str(request)
+        dec = None
         try:
             request = request.split()[1]
             print("split:")
             print(request)
         except IndexError:
             pass
-        if request == '/action_page.php?':
-            pico_led.on()
+        if request.startswith('/action_page.php?'):
+            dec = url_decode(request)
+            print(dec)
         elif request == '/stop?':
             global STOP
             STOP = True
@@ -53,6 +55,8 @@ def serve(connection):
         html = webpage()
         client.send(html)
         client.close()
+        if dec is not None:
+            return dec
 
 
 CODES = {
@@ -87,4 +91,4 @@ def url_decode(url):
             for code in CODES:
                 value = value.replace(code, CODES[code])
             params[key] = value.strip()
-    return params                                          
+    return params["prompt"]                                          
