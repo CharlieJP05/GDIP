@@ -1,6 +1,7 @@
 import socket
 import sys
 pico_led = None
+STOP = False
 def init(SIM=False):
     global pico_led
     if SIM:
