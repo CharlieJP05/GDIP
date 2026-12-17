@@ -3,8 +3,8 @@ from Network import network
 from math import sqrt
 
 
-GRIP_OPEN = 30
-GRIP_CLOSED = 90
+GRIP_OPEN = 90
+GRIP_CLOSED = -90
 PITCH = 0      
 GAP = 50        
 LIFT = 50       
@@ -45,8 +45,7 @@ def in_front(x, y):
 
 
 def grip(rob, angle):
-    rob.set_grip(angle)
-    time.sleep(0.5)                        
+    rob.set_grip(angle)                       
 
 
 def pick(rob, x, y, z):

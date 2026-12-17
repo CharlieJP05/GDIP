@@ -51,10 +51,27 @@ while True:
                         x, y, z = point
                         if action["do"] == "pick":
                             motion.move(rob, x, y, z)
-                            time.sleep(0.5)
+                            print("motion.move(rob, x, y, z)")
+                            motion.grip(rob, motion.GRIP_OPEN)
+                            print("motion.grip(rob, motion.GRIP_OPEN)")
+                            time.sleep(1.5)
+                            motion.grip(rob, motion.GRIP_CLOSED)
+                            print("motion.grip(rob, motion.GRIP_CLOSED)")
+                            time.sleep(1.5)
+                            motion.move(rob, x, y, z + motion.LIFT)
+                            print("motion.move(rob, x, y, z + motion.LIFT)")
                         else:
+                            motion.move(rob, x, y, z + motion.LIFT)
+                            print("motion.move(rob, x, y, z + motion.LIFT)")
+                            time.sleep(1.5)
                             motion.move(rob, x, y, z)
-                            time.sleep(0.5)
+                            print("motion.move(rob, x, y, z)")
+                            time.sleep(1.5)
+                            motion.grip(rob, motion.GRIP_OPEN)
+                            print("motion.grip(rob, motion.GRIP_OPEN)")
+                            time.sleep(1.5)
+                            motion.move(rob, x, y, z + motion.LIFT)
+                            print("motion.move(rob,  x, y, z + motion.LIFT)")
                     elif action["do"] == "wait":
                         time.sleep(action["seconds"])
                     elif action["do"] == "home":
