@@ -43,6 +43,10 @@ def serve(connection):
             pass
         if request == '/action_page.php?':
             pico_led.on()
+        elif request == '/stop?':
+            global STOP
+            STOP = True
+            print("STOP pressed")
         elif request == '/close?':
             sys.exit()
         html = webpage()

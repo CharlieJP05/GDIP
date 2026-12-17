@@ -1,4 +1,5 @@
 import time
+from Network import network
 from math import sqrt
 
 
@@ -16,10 +17,12 @@ def move_angles(rob, end):
              rob.elbow.get_angle(), rob.pitch.get_angle()]
 
     for n in range(1, STEPS + 1):
+        if network.STOP:
+            raise ValueError("Stop button pressed")
         angles = []
         for i in range(4):
-            gap = end[i] - start[i]                    
-            angles.append(start[i] + gap * n / STEPS)  
+            gap = end[i] - start[i]
+            angles.append(start[i] + gap * n / STEPS)
         rob.set_angles(angles[0], angles[1], angles[2], angles[3])
         time.sleep(DELAY)
 
