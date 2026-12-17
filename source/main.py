@@ -1,5 +1,5 @@
 import json
-SIM = True
+SIM = False
 if SIM:
     import Robot.simulated as pico_led
 else:
@@ -29,12 +29,14 @@ time.sleep(1)
 #sys.exit() ## remove
 ip = wifi.connect()
 
-#connection = network.open_socket(ip)
-#network.serve(connection)
+# connection = network.open_socket(ip)
+# network.serve(connection)
 
 while True:
     request = input("\nLab task: ")
-    plan = json.loads(groq.call(prompt.formatter(request)))
+    #request = "1.1 to 2.2"
+    #plan = json.loads(groq.call(prompt.formatter(request)))
+    plan = {'Reason': None, 'Mode': 'DO', 'Action': [{'do': 'pick', 'at': 'rack1slot1'}, {'do': 'place', 'at': 'rack2slot2'}, {'do': 'home'}]}
     print(plan)
 
     if plan["Mode"] == "DO":
@@ -47,20 +49,24 @@ while True:
                             break
                         x, y, z = point
                         if action["do"] == "pick":
-                            motion.pick(rob, x, y, z)
+                            motion.move(rob, x, y, z)
+                            time.sleep(0.5)
                         else:
-                            motion.place(rob, x, y, z)
+                            motion.move(rob, x, y, z)
+                            time.sleep(0.5)
                     elif action["do"] == "wait":
                         time.sleep(action["seconds"])
                     elif action["do"] == "home":
                         motion.go_home(rob)
         except ValueError as error:
             print("Stopped: ", error)
-        motion.go_home(rob)
     elif plan["Mode"] == "Error":
         print("Error:", plan["Reason"])
     else:
         print(f"Unknown Error: {plan}")
+    # Done action set
+    motion.go_home(rob)
+    time.sleep(1)
 
 # Shutdown Code
 

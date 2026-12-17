@@ -8,8 +8,8 @@ GRIP_CLOSED = 90
 PITCH = 0      
 GAP = 50        
 LIFT = 50       
-STEPS = 1
-DELAY = 0
+STEPS = 20
+DELAY = 0.04
 
 
 def move_angles(rob, end):
@@ -28,13 +28,15 @@ def move_angles(rob, end):
 
 
 def move(rob, x, y, z):
+    print(f"Moving to {x:.1f}, {y:.1f}, {z:.1f}")
     end = rob.ik.solve(x, y, z, PITCH)    
     move_angles(rob, end)
 
 
 def go_home(rob):
-    move_angles(rob, [60, 60, 60, 60])
-    rob.home()
+    move(rob, 309, 0 , 210)
+    #move_angles(rob, [60, 60, 60, 60])
+    #rob.home()
 
 
 def in_front(x, y):

@@ -1,222 +1,181 @@
-from math import *
+"""Arm control and kinematics.
 
+Coordinates (mm): origin is the centre of the bottom of the base.
+    x = forwards, y = left, z = up
+Home pose: L1 vertical, L2 horizontal forwards, L3 horizontal.
+Pitch is the angle of L3 from horizontal (positive = pointing up).
+"""
 from math import sqrt, sin, cos, atan2, acos, radians, degrees
 
 pca = None
 pca9685 = None
 dh = None
+
+ACTUATION_RANGE = 240
+MIDDLE = 120
+TOL = 1e-6
+
+
 def init(SIM=False):
     global pca, pca9685, dh
     if SIM:
         import Robot.simulated as pca9685
         i2c = None
-        pca9685.init() # init the visualiser
+        pca9685.init()  # init the visualiser
     else:
         import machine
         import micropython_pca9685 as pca9685
-        i2c = machine.I2C(0, scl=machine.Pin(17),sda=machine.Pin(16))
+        i2c = machine.I2C(0, scl=machine.Pin(17), sda=machine.Pin(16))
 
     pca = pca9685.PCA9685(i2c)
     pca.frequency = 50
     dh = {
-        "L1":140,
-        "L2":190,
-        "L3":119,
-        "base_height":70
+        "L0": 70,   # base, vertical
+        "L1": 140,  # shoulder to elbow
+        "L2": 250,  # elbow to wrist
+        "L3": 119,  # wrist to tool tip
     }
 
+
 class Servo:
-    def __init__(self,minimum,home,maximum,offset,servo_id) -> None:
-        self.servo = pca9685.Servo(pca.channels[servo_id],actuation_range=120)
-        self._min = minimum
-        self._max = maximum
-        self._angle = home
-        self._id = servo_id
-        self._home = home
+    def __init__(self, offset, servo_id):
+        self.servo = pca9685.Servo(pca.channels[servo_id],
+                                   actuation_range=ACTUATION_RANGE)
+        self._angle = MIDDLE
         self._offset = offset
-    def set_angle(self,angle):
-        self._angle = angle
-        if angle > self._max or angle < self._min:
-            return 0
+
+    def is_valid(self, angle):
+        # the angle plus offset must fit on the servo
+        return 0 <= angle + self._offset <= ACTUATION_RANGE
+
+    def set_angle(self, angle):
+        if not self.is_valid(angle):
+            return False
         self.servo.angle = angle + self._offset
-        return 1
+        self._angle = angle  # only remember moves that happened
+        return True
+
     def get_angle(self):
         return self._angle
-    def get_point(self): # gets the value 0 - 1 of where it is in its travel
-        return (self._angle - self._min) / (self._max-self._min)
-    def home(self):
-        self.set_angle(self._home)
-    
-class Robot:
-    def __init__(self) -> None:
-        self.base =     Servo(0,60,120,10,0) # min home max offset id
-        self.shoulder = Servo(0,60,120,10,1)
-        self.elbow =    Servo(0,60,120,5,2)
-        self.pitch =    Servo(0,60,120,10,3)
-        self.roll =     Servo(0,60,120,0,4)
-        self.grip =     Servo(0,60,120,0,5)
-        self.ik = Ik()
-    def home(self):
-        self.set_angles(60,60,60,60)
-        self.set_roll(60)
-        self.set_grip(60)
-    def set_angles(self,s0,s1,s2,s3):
-        self.base.set_angle(s0)
-        self.shoulder.set_angle(s1)
-        self.elbow.set_angle(s2)
-        self.pitch.set_angle(s3)
-    def go_to(self,x,y,z,p):
-        s0,s1,s2,s3 = self.ik.solve(x,y,z,p)
-        self.set_angles(s0,s1,s2,s3)
-    def set_roll(self,r):
-        self.roll.set_angle(r)
-    def set_grip(self,g):
-        self.grip.set_angle(g)
 
+    def get_point(self):  # 0 to 1: position within its travel
+        return self._angle / ACTUATION_RANGE
 
+    def home(self):
+        self.set_angle(MIDDLE)
 
 
 class Ik:
-    def __init__(self):
-        self.home_angles = (0, 90, -90,0)
-        self.servo_home = (60, 60, 60, 60)
-        self.directions = (1, 1, 1, 1)
+    # Mathematical joint angles at the home pose (degrees).
+    # Base: 0 = forwards. Shoulder: from horizontal.
+    # Elbow and wrist: relative to the previous link.
+    home_angles = (0, 90, -90, 0)
+    servo_home = (MIDDLE, MIDDLE, MIDDLE, MIDDLE)
+    # Change a 1 to -1 if that joint moves the wrong way on the real arm
+    directions = (1, 1, -1, 1)
+
+    def __init__(self, servos):
+        self.servos = servos  # base, shoulder, elbow, wrist
 
     def forward(self, s0, s1, s2, s3):
-        """Return (x_mm, y_mm, z_mm, pitch_deg) for base, shoulder, elbow, wrist.
-
-        Use the four servo command angles from Ik.solve(), before Servo adds
-        its hardware offsets. The result uses the same coordinates as Ik.solve().
-        """
+        """Servo angles -> (x, y, z, pitch)."""
         base, shoulder, elbow, wrist = (
-            radians(joint_home + (servo - servo_home) / direction)
-            for servo, joint_home, servo_home, direction in zip(
-                (s0, s1, s2, s3), self.home_angles, self.servo_home, self.directions
-            )
+            radians(home + (s - s_home) * d)
+            for s, home, s_home, d in zip(
+                (s0, s1, s2, s3), self.home_angles,
+                self.servo_home, self.directions)
         )
         forearm = shoulder + elbow
         pitch = forearm + wrist
-        radius = (
-            dh["L1"] * cos(shoulder)
-            + dh["L2"] * cos(forearm)
-            + dh["L3"] * cos(pitch)
-        )
-        height = (
-            dh["base_height"]
-            + dh["L1"] * sin(shoulder)
-            + dh["L2"] * sin(forearm)
-            + dh["L3"] * sin(pitch)
-        )
-        return radius * cos(base), radius * sin(base), height, degrees(pitch)
 
-    def solve(self, x, y, z, p):
-        # Link dimensions
-        L1 = dh["L1"]
-        L2 = dh["L2"]
-        L3 = dh["L3"]
-        h = dh["base_height"]
+        r = (dh["L1"] * cos(shoulder)
+             + dh["L2"] * cos(forearm)
+             + dh["L3"] * cos(pitch))
+        z = (dh["L0"]
+             + dh["L1"] * sin(shoulder)
+             + dh["L2"] * sin(forearm)
+             + dh["L3"] * sin(pitch))
 
-        # Convert pitch to radians
-        p = radians(p)
+        return r * cos(base), r * sin(base), z, degrees(pitch)
 
-        # Base rotation
+    def solve(self, x, y, z, pitch=0):
+        """(x, y, z, pitch) -> servo angles. Raises ValueError if impossible."""
+        L1, L2, L3 = dh["L1"], dh["L2"], dh["L3"]
+        p = radians(pitch)
+
+        # 1. Base turns to face the target
         q0 = atan2(y, x)
 
-        # Horizontal distance
-        r = sqrt(x*x + y*y)
+        # 2. Step back along L3 to find the wrist, measured from the shoulder
+        rw = sqrt(x * x + y * y) - L3 * cos(p)
+        zw = z - dh["L0"] - L3 * sin(p)
 
-        # Wrist centre position
-        rw = r - L3*cos(p)
-        zw = z - h - L3*sin(p)
-
-        # Elbow angle
-        #D = (rw**2 + zw**2 - L1**2 - L2**2) / (2*L1*L2)
-
-        #if D < -1-1e-9 or D > 1+1e-9:
-            #raise ValueError("Target is unreachable")
-        
-        # Calculate wrist distance in mm
-        
-        # Calculate wrist distance in mm
-        distance = sqrt(rw**2 + zw**2)
-
-        # Geometric reach limits
-        min_reach = abs(L1 - L2)
-        max_reach = L1 + L2
-
-        if 0:
-            # Diagnostic information
-            print("IK // IK target (mm):", x, y, z)
-            print("IK // Pitch (degrees):", degrees(p))
-            print("IK // Wrist centre (mm):", rw, zw)
-            print("IK // Wrist distance (mm):", distance)
-            print("IK // Allowed distance (mm):", min_reach, max_reach)
-
-        # Check whether the target is reachable
-        tolerance = 0.000001
-
-        if (distance < min_reach - tolerance or
-                distance > max_reach + tolerance):
+        # 3. L1, L2 and shoulder-to-wrist form a triangle
+        distance = sqrt(rw * rw + zw * zw)
+        if not abs(L1 - L2) - TOL <= distance <= L1 + L2 + TOL:
             raise ValueError(
-                "IK unreachable: wrist distance = {:.2f} mm, "
-                "allowed = {:.2f} to {:.2f} mm".format(
-                    distance, min_reach, max_reach
-                )
-            )
+                "Unreachable: wrist distance {:.1f} mm, allowed {} to {} mm"
+                .format(distance, abs(L1 - L2), L1 + L2))
 
-        # Cosine rule
-        D = (rw**2 + zw**2 - L1**2 - L2**2) / (2*L1*L2)
+        D = (distance * distance - L1 * L1 - L2 * L2) / (2 * L1 * L2)
+        q2 = -acos(max(-1.0, min(1.0, D)))  # negative = elbow up
 
-        D = max(-1.0, min(1.0, D))
+        # 4. Shoulder: aim at the wrist, then correct for the bent elbow
+        q1 = atan2(zw, rw) - atan2(L2 * sin(q2), L1 + L2 * cos(q2))
 
-        distance = sqrt(rw**2 + zw**2)
-
-        # Geometric reach limits
-        min_reach = abs(L1 - L2)
-        max_reach = L1 + L2
-
-        D = max(-1.0, min(1.0, D))
-        q2 = -acos(D)#acorrding to our understanding of home position the servo is negative, changeable 
-
-        # Shoulder angle
-        q1 = atan2(zw, rw) - atan2(
-            L2*sin(q2),
-            L1 + L2*cos(q2)
-        )
-
-      # Wrist pitch
+        # 5. Wrist makes up the rest of the pitch
         q3 = p - q1 - q2
 
-        # Convert mathematical angles to degrees
-        joint_angles = (
-            degrees(q0),
-            degrees(q1),
-            degrees(q2),
-            degrees(q3)
-        )
-
-        # Convert mathematical angles to servo angles
-        servo_angles = []
-
-        for i in range(4):
-            angle = self.servo_home[i] + self.directions[i] * (
-                joint_angles[i] - self.home_angles[i]
-            )
-
-            servo_limits = (110, 110, 115, 110)
-
-            if not 0 <= angle <= servo_limits[i]:
+        # 6. Mathematical angles -> servo angles
+        names = ("base", "shoulder", "elbow", "wrist")
+        result = []
+        for name, q, home, s_home, d, servo in zip(
+                names, (q0, q1, q2, q3), self.home_angles,
+                self.servo_home, self.directions, self.servos):
+            diff = (degrees(q) - home + 180) % 360 - 180  # wrap to +/-180
+            angle = s_home + d * diff
+            if abs(angle - round(angle)) < TOL:
+                angle = round(angle)  # remove rounding noise
+            if not servo.is_valid(angle):
                 raise ValueError(
-                    "Joint {} exceeds servo limits: {:.2f}".format(
-                        i, angle
-                    )
-                )
+                    "{} servo angle {:.1f} is out of range"
+                    .format(name, angle))
+            result.append(angle)
 
-            servo_angles.append(angle)
+        return tuple(result)
 
-        if 0:
-            # Diagnostic information
-            print("Mathematical angles:", joint_angles)
-            print("Servo angles:", servo_angles)
 
-        return tuple(servo_angles)
+class Robot:
+    def __init__(self):
+        # offset, id
+        self.base = Servo(25, 0)
+        self.shoulder = Servo(15, 1)
+        self.elbow = Servo(0, 2)
+        self.pitch = Servo(-10, 5)
+        self.roll = Servo(0, 4)
+        self.grip = Servo(0, 3)
+        self.joints = (self.base, self.shoulder, self.elbow, self.pitch)
+        self.ik = Ik(self.joints)
+
+    def home(self):
+        self.set_angles(MIDDLE, MIDDLE, MIDDLE, MIDDLE)
+        self.set_roll(MIDDLE)
+        self.set_grip(MIDDLE)
+
+    def set_angles(self, s0, s1, s2, s3):
+        angles = (s0, s1, s2, s3)
+        # Check every joint first so the arm never half-moves
+        if not all(j.is_valid(a) for j, a in zip(self.joints, angles)):
+            return False
+        for joint, angle in zip(self.joints, angles):
+            joint.set_angle(angle)
+        return True
+
+    def go_to(self, x, y, z):
+        return self.set_angles(*self.ik.solve(x, y, z))
+
+    def set_roll(self, r):
+        return self.roll.set_angle(r)
+
+    def set_grip(self, g):
+        return self.grip.set_angle(g)
