@@ -29,15 +29,16 @@ time.sleep(1)
 #sys.exit() ## remove
 ip = wifi.connect()
 
-connection = network.open_socket(ip)
+#connection = network.open_socket(ip)
 # network.serve(connection)
 
 while True:
-    request = network.serve(connection)
+    #request = network.serve(connection)
     #request = input("\nLab task: ")
-    #request = "1.1 to 2.2"
-    plan = json.loads(groq.call(prompt.formatter(request)))
-    #plan = {'Reason': None, 'Mode': 'DO', 'Action': [{'do': 'pick', 'at': 'rack1slot1'}, {'do': 'place', 'at': 'rack2slot2'}, {'do': 'home'}]}
+    request = "1.1 to 2.2"
+    #plan = json.loads(groq.call(prompt.formatter(request)))
+    plan = {'Reason': None, 'Mode': 'DO', 'Action': [{'do': 'pick', 'at': 'rack1slot1'}, {'do': 'place', 'at': 'rack2slot2'}, {'do': 'home'}]}
+    plan = {'Reason': None, 'Mode': 'DO', 'Action': [{'do': 'pick', 'at': 'rack1slot2'}, {'do': 'place', 'at': 'rack1slot1'}, {'do': 'home'}]}
     print(plan)
 
     if plan["Mode"] == "DO":

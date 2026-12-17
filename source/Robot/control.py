@@ -152,7 +152,7 @@ class Robot:
         self.shoulder = Servo(15, 1)
         self.elbow = Servo(0, 2)
         self.pitch = Servo(-10, 5)
-        self.roll = Servo(0, 4)
+        self.roll = Servo(5, 4)
         self.grip = Servo(0, 3)
         self.joints = (self.base, self.shoulder, self.elbow, self.pitch)
         self.ik = Ik(self.joints)

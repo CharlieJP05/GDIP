@@ -4,10 +4,10 @@ from math import sqrt
 
 
 GRIP_OPEN = 90
-GRIP_CLOSED = -90
+GRIP_CLOSED = 240
 PITCH = 0      
 GAP = 50        
-LIFT = 50       
+LIFT = 150   
 STEPS = 20
 DELAY = 0.04
 
