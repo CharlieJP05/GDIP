@@ -31,9 +31,9 @@ def init(SIM=False):
     pca.frequency = 50
     dh = {
         "L0": 70,   # base, vertical
-        "L1": 140,  # shoulder to elbow
-        "L2": 250,  # elbow to wrist
-        "L3": 119,  # wrist to tool tip
+        "L1": 145,  # shoulder to elbow 
+        "L2": 265,  # elbow to wrist
+        "L3": 165,  # wrist to tool tip
     }
 
 
@@ -48,7 +48,7 @@ class Servo:
         # the angle plus offset must fit on the servo
         return 0 <= angle + self._offset <= ACTUATION_RANGE
 
-    def set_angle(self, angle):
+    def  set_angle(self, angle):
         if not self.is_valid(angle):
             return False
         self.servo.angle = angle + self._offset
@@ -72,7 +72,7 @@ class Ik:
     home_angles = (0, 90, -90, 0)
     servo_home = (MIDDLE, MIDDLE, MIDDLE, MIDDLE)
     # Change a 1 to -1 if that joint moves the wrong way on the real arm
-    directions = (1, 1, -1, 1)
+    directions = (-1, 1, -1, 1)
 
     def __init__(self, servos):
         self.servos = servos  # base, shoulder, elbow, wrist
@@ -112,10 +112,10 @@ class Ik:
 
         # 3. L1, L2 and shoulder-to-wrist form a triangle
         distance = sqrt(rw * rw + zw * zw)
-        if not abs(L1 - L2) - TOL <= distance <= L1 + L2 + TOL:
-            raise ValueError(
-                "Unreachable: wrist distance {:.1f} mm, allowed {} to {} mm"
-                .format(distance, abs(L1 - L2), L1 + L2))
+        # if not abs(L1 - L2) - TOL <= distance <= L1 + L2 + TOL:
+        #     raise ValueError(
+        #         "Unreachable: wrist distance {:.1f} mm, allowed {} to {} mm"
+        #         .format(distance, abs(L1 - L2), L1 + L2))
 
         D = (distance * distance - L1 * L1 - L2 * L2) / (2 * L1 * L2)
         q2 = -acos(max(-1.0, min(1.0, D)))  # negative = elbow up
@@ -148,11 +148,11 @@ class Ik:
 class Robot:
     def __init__(self):
         # offset, id
-        self.base = Servo(25, 0)
-        self.shoulder = Servo(15, 1)
-        self.elbow = Servo(0, 2)
-        self.pitch = Servo(-10, 5)
-        self.roll = Servo(5, 4)
+        self.base = Servo(17, 0)
+        self.shoulder = Servo(6, 1)
+        self.elbow = Servo(5, 2)
+        self.pitch = Servo(-5, 5)
+        self.roll = Servo(10, 4)
         self.grip = Servo(0, 3)
         self.joints = (self.base, self.shoulder, self.elbow, self.pitch)
         self.ik = Ik(self.joints)

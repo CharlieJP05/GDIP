@@ -32,7 +32,6 @@ PROMPT = """
             PLACES_PLACEHOLDER
             ### Saved actions
             ACTIONS_PLACEHOLDER
-            
 
             ### Request
             REQUEST_PLACEHOLDER
@@ -56,9 +55,12 @@ PROMPT = """
             Request: "Can u do bloodmixer"
             Output: {"Mode": "DO", "Reason": null, "Action": [{"do": "run", "name": "bloodmixer"}]}
 
-        """ 
+        """
 
 def formatter(request):
     places = ", ".join(workstation.get_names())
     actions = ", ".join(workstation.get_action_names())
-    return PROMPT.replace("PLACES_PLACEHOLDER", places).replace("ACTIONS_PLACEHOLDER", actions).replace("REQUEST_PLACEHOLDER", request)
+    text = "\n".join(line.strip() for line in PROMPT.splitlines())
+    return (text.replace("PLACES_PLACEHOLDER", places)
+                .replace("ACTIONS_PLACEHOLDER", actions)
+                .replace("REQUEST_PLACEHOLDER", request))

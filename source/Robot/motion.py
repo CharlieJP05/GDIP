@@ -3,14 +3,20 @@ from Network import network
 from math import sqrt
 
 
-GRIP_OPEN = 90
+GRIP_OPEN = 55
 GRIP_CLOSED = 240
 PITCH = 0      
 GAP = 50        
-LIFT = 150   
-STEPS = 20
+LIFT = 200   
+STEPS = 40
 DELAY = 0.04
 
+LIFT_TIMES = 2      # extra lift = this x the (above - down) move. 2 = about 10 cm
+
+
+def lift_pose(above, down):
+    """Keep going the way the tube came out of the rack, LIFT_TIMES further."""
+    return tuple(a + (a - d) * LIFT_TIMES for a, d in zip(above, down))
 
 def move_angles(rob, end):
     start = [rob.base.get_angle(), rob.shoulder.get_angle(),
@@ -27,10 +33,27 @@ def move_angles(rob, end):
         time.sleep(DELAY)
 
 
+SAG = 0.1    # extra degrees of upward pitch per mm of reach past 400 mm
+
+
 def move(rob, x, y, z):
-    print(f"Moving to {x:.1f}, {y:.1f}, {z:.1f}")
-    end = rob.ik.solve(x, y, z, PITCH)    
+    reach = sqrt(x * x + y * y)
+    pitch = PITCH + SAG * max(0, reach - 400)    # 510 mm -> 11 degrees up
+    print(f"Moving to {x:.1f}, {y:.1f}, {z:.1f}  pitch {pitch:.1f}")
+    end = rob.ik.solve(x, y, z, pitch)
     move_angles(rob, end)
+
+def move_pose(rob, end, seconds=2.0):
+    """Move all 4 joints smoothly to a taught pose, all arriving together."""
+    start = [j.get_angle() for j in rob.joints]
+    steps = max(1, int(seconds / 0.02))
+    for n in range(1, steps + 1):
+        if network.STOP:
+            raise ValueError("Stop button pressed")
+        t = n / steps
+        t = t * t * (3 - 2 * t)           # slow start, slow stop
+        rob.set_angles(*[s + (e - s) * t for s, e in zip(start, end)])
+        time.sleep(0.02)
 
 
 def go_home(rob):

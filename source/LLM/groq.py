@@ -10,7 +10,7 @@ def call(prompt, model="openai/gpt-oss-20b"):
         json={"model": model,
             "reasoning_effort": "low",
             "response_format": {"type": "json_object"},
-            "temperature": 0.6,
+            "temperature": 0,
             "top_p": 0.95,
             "max_completion_tokens": 1024,
             "include_reasoning": False,

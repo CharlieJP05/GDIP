@@ -1,25 +1,27 @@
 WORKSPACE = {
-    "rack1":      [(400, -100, 20), (400,  0, 20), (400, 100, 20)],
+    "rack1":      [(300, -50, 13), (300,  0, 13), (300, 50, 13)],
     "rack2":      [(289,   0, 0), (300, 100, 60), (289, 60, 60)],
-    "centrifuge": [(250, 150, 150)],
+    "centrifuge": [(510, 0, 40)],
 }
 
 def get_names():
     names = []
     for name, positions in WORKSPACE.items():
-        slot = 1
-        for point in positions:
-            names.append(name + "slot" + str(slot))
-            slot += 1
+        if len(positions) == 1:
+            names.append(name)                     
+        else:
+            for slot in range(1, len(positions) + 1):
+                names.append(name + "slot" + str(slot))
     return names
+
 
 def get_position(ai_name):
     for name, positions in WORKSPACE.items():
-        slot = 1
-        for point in positions:
+        if len(positions) == 1 and ai_name in (name, name + "slot1"):
+            return positions[0]
+        for slot in range(1, len(positions) + 1):
             if ai_name == name + "slot" + str(slot):
-                return point
-            slot += 1
+                return positions[slot - 1]
     return None
 
 ACTIONS = {}
